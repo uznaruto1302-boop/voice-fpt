@@ -878,23 +878,23 @@ class FPTVoiceApp:
 
     @staticmethod
     def _merge_wav_files(wav_parts):
-        """Merge multiple WAV binary data into one WAV file with silence trimming."""
+        """Merge multiple WAV binary data into one WAV file with silence trimming + crossfade."""
         import struct
+        import array
 
-        all_pcm = b""
         sample_rate = 0
         num_channels = 0
         bits_per_sample = 0
+        pcm_chunks = []
 
+        # Step 1: Extract and trim PCM from each WAV part
         for idx, part in enumerate(wav_parts):
             if len(part) < 44:
                 continue
-            # Parse WAV header
             riff = part[:4]
             if riff != b"RIFF":
-                all_pcm += part
+                pcm_chunks.append(part)
                 continue
-            # Read fmt chunk info
             num_channels = struct.unpack_from("<H", part, 22)[0]
             sample_rate = struct.unpack_from("<I", part, 24)[0]
             bits_per_sample = struct.unpack_from("<H", part, 34)[0]
@@ -910,18 +910,61 @@ class FPTVoiceApp:
                     break
                 pos += 8 + chunk_size
 
-            # Trim silence from this chunk
             if chunk_pcm:
                 print(f"[LOG] Trimming chunk {idx}...")
                 trimmed = FPTVoiceApp._trim_pcm_silence(
-                    chunk_pcm, sample_width, num_channels, sample_rate
+                    chunk_pcm, sample_width, num_channels, sample_rate,
+                    threshold=200, margin_ms=10
                 )
-                all_pcm += trimmed
+                pcm_chunks.append(trimmed)
 
-        if not sample_rate:
+        if not sample_rate or not pcm_chunks:
             return b"".join(wav_parts)
 
-        # Build new WAV
+        # Step 2: Crossfade between consecutive chunks
+        sample_width = bits_per_sample // 8
+        frame_size = sample_width * num_channels
+        crossfade_ms = 80
+        crossfade_frames = int(sample_rate * crossfade_ms / 1000)
+
+        print(f"[LOG] Crossfading {len(pcm_chunks)} chunks ({crossfade_ms}ms overlap)...")
+
+        all_pcm = pcm_chunks[0]
+        for i in range(1, len(pcm_chunks)):
+            next_pcm = pcm_chunks[i]
+            # Determine overlap size (limited by available data)
+            overlap_bytes = crossfade_frames * frame_size
+            actual_overlap = min(overlap_bytes, len(all_pcm), len(next_pcm))
+            actual_overlap = (actual_overlap // frame_size) * frame_size  # align to frames
+            actual_frames = actual_overlap // frame_size
+
+            if actual_frames > 0 and sample_width == 2:
+                # Get overlap regions
+                tail = all_pcm[-actual_overlap:]
+                head = next_pcm[:actual_overlap]
+
+                # Convert to samples, crossfade, convert back
+                tail_samples = array.array('h')
+                tail_samples.frombytes(tail)
+                head_samples = array.array('h')
+                head_samples.frombytes(head)
+
+                blended = array.array('h')
+                for j in range(len(tail_samples)):
+                    # Linear crossfade: tail fades out, head fades in
+                    t = j / len(tail_samples)
+                    mixed = int(tail_samples[j] * (1.0 - t) + head_samples[j] * t)
+                    mixed = max(-32768, min(32767, mixed))
+                    blended.append(mixed)
+
+                # Rebuild: everything before overlap + blended + everything after overlap
+                all_pcm = all_pcm[:-actual_overlap] + blended.tobytes() + next_pcm[actual_overlap:]
+                print(f"[LOG]   Crossfade chunk {i-1}→{i}: {actual_frames} frames blended")
+            else:
+                # Fallback: just concatenate
+                all_pcm = all_pcm + next_pcm
+
+        # Step 3: Build WAV header
         byte_rate = sample_rate * num_channels * bits_per_sample // 8
         block_align = num_channels * bits_per_sample // 8
         data_size = len(all_pcm)
@@ -930,7 +973,7 @@ class FPTVoiceApp:
         header = struct.pack(
             "<4sI4s4sIHHIIHH4sI",
             b"RIFF", file_size, b"WAVE",
-            b"fmt ", 16, 1,  # PCM
+            b"fmt ", 16, 1,
             num_channels, sample_rate, byte_rate, block_align, bits_per_sample,
             b"data", data_size,
         )
