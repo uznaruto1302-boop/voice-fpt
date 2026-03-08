@@ -145,9 +145,9 @@ class AudioPlayer:
 class FPTVoiceApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("FPT.AI Voice - Text to Speech")
-        self.root.geometry("920x800")
-        self.root.minsize(850, 750)
+        self.root.title("FPT.AI Voice Tool")
+        self.root.geometry("950x850")
+        self.root.minsize(900, 800)
         self.root.configure(bg=COLORS["bg_dark"])
 
         self.player = AudioPlayer()
@@ -229,38 +229,33 @@ class FPTVoiceApp:
         )
 
     def _build_ui(self):
-        """Build the main user interface."""
+        """Build the main user interface with tabs."""
         main_frame = tk.Frame(self.root, bg=COLORS["bg_dark"])
-        main_frame.pack(fill=tk.BOTH, expand=True, padx=25, pady=15)
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=10)
 
         # ── Header ──
         header_frame = tk.Frame(main_frame, bg=COLORS["bg_dark"])
-        header_frame.pack(fill=tk.X, pady=(0, 15))
+        header_frame.pack(fill=tk.X, pady=(0, 10))
 
-        title_label = ttk.Label(header_frame, text="🔊 FPT.AI Voice", style="Title.TLabel")
+        title_label = ttk.Label(header_frame, text="🔊 FPT.AI Voice Tool", style="Title.TLabel")
         title_label.pack(side=tk.LEFT)
 
         subtitle = ttk.Label(
-            header_frame, text="Text-to-Speech Converter", style="Subtitle.TLabel"
+            header_frame, text="TTS • STT • Audio Extractor", style="Subtitle.TLabel"
         )
         subtitle.pack(side=tk.LEFT, padx=(10, 0), pady=(8, 0))
 
-        # ── API Keys Section (multi-key support) ──
+        # ── API Keys Section (shared across tabs) ──
         api_frame = self._create_card(main_frame, "🔑 API Keys — mỗi key = 1 luồng song song")
 
-        # Input row: entry + add button
         api_input_row = tk.Frame(api_frame, bg=COLORS["bg_card"])
         api_input_row.pack(fill=tk.X, padx=15, pady=(0, 6))
 
         self.api_key_var = tk.StringVar()
         self.api_entry = tk.Entry(
-            api_input_row,
-            textvariable=self.api_key_var,
-            font=("Consolas", 10),
-            bg=COLORS["bg_input"],
-            fg=COLORS["text"],
-            insertbackground=COLORS["accent"],
-            relief=tk.FLAT,
+            api_input_row, textvariable=self.api_key_var,
+            font=("Consolas", 10), bg=COLORS["bg_input"],
+            fg=COLORS["text"], insertbackground=COLORS["accent"], relief=tk.FLAT,
         )
         self.api_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 6))
         self.api_entry.bind("<Return>", lambda e: self._add_api_key())
@@ -279,188 +274,54 @@ class FPTVoiceApp:
         )
         remove_key_btn.pack(side=tk.LEFT)
 
-        # Key listbox
         api_list_frame = tk.Frame(api_frame, bg=COLORS["bg_card"])
         api_list_frame.pack(fill=tk.X, padx=15, pady=(0, 4))
 
         self.api_keys_listbox = tk.Listbox(
             api_list_frame, font=("Consolas", 9), bg=COLORS["bg_input"],
-            fg=COLORS["text_dim"], relief=tk.FLAT, height=3,
+            fg=COLORS["text_dim"], relief=tk.FLAT, height=2,
             selectbackground=COLORS["highlight"], selectforeground=COLORS["text"],
             activestyle="none", borderwidth=0,
         )
         self.api_keys_listbox.pack(fill=tk.X)
 
-        # Key count label
         self.key_count_label = ttk.Label(
-            api_frame, text="0 keys — chế độ tuần tự", style="CardText.TLabel"
+            api_frame, text="0 keys", style="CardText.TLabel"
         )
-        self.key_count_label.pack(anchor=tk.W, padx=15, pady=(0, 8))
+        self.key_count_label.pack(anchor=tk.W, padx=15, pady=(0, 6))
 
-        # ── Settings Row ──
-        settings_frame = tk.Frame(main_frame, bg=COLORS["bg_dark"])
-        settings_frame.pack(fill=tk.X, pady=(0, 10))
-        settings_frame.columnconfigure(0, weight=2)
-        settings_frame.columnconfigure(1, weight=1)
-        settings_frame.columnconfigure(2, weight=1)
-
-        # Voice selector
-        voice_card = self._create_card(settings_frame, "🎤 Giọng đọc", grid=(0, 0), padx=(0, 5))
-        voice_inner = tk.Frame(voice_card, bg=COLORS["bg_card"])
-        voice_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
-
-        self.voice_var = tk.StringVar(value="Ban Mai (Nữ - Bắc)")
-        self.voice_combo = ttk.Combobox(
-            voice_inner,
-            textvariable=self.voice_var,
-            values=list(VOICES.keys()),
-            state="readonly",
-            style="Custom.TCombobox",
-            font=("Segoe UI", 10),
+        # ── Notebook (Tabs) ──
+        self.style.configure("Tab.TNotebook", background=COLORS["bg_dark"], borderwidth=0)
+        self.style.configure("Tab.TNotebook.Tab",
+            background=COLORS["bg_card"], foreground=COLORS["text_dim"],
+            font=("Segoe UI", 10, "bold"), padding=[15, 6],
         )
-        self.voice_combo.pack(fill=tk.X, ipady=4)
-
-        # Speed selector
-        speed_card = self._create_card(settings_frame, "⚡ Tốc độ", grid=(0, 1), padx=(5, 5))
-        speed_inner = tk.Frame(speed_card, bg=COLORS["bg_card"])
-        speed_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
-
-        self.speed_var = tk.StringVar(value="Bình thường (0)")
-        self.speed_combo = ttk.Combobox(
-            speed_inner,
-            textvariable=self.speed_var,
-            values=list(SPEEDS.keys()),
-            state="readonly",
-            style="Custom.TCombobox",
-            font=("Segoe UI", 10),
-        )
-        self.speed_combo.pack(fill=tk.X, ipady=4)
-
-        # Format selector
-        format_card = self._create_card(settings_frame, "📁 Định dạng", grid=(0, 2), padx=(5, 0))
-        format_inner = tk.Frame(format_card, bg=COLORS["bg_card"])
-        format_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
-
-        self.format_var = tk.StringVar(value="mp3")
-        self.format_combo = ttk.Combobox(
-            format_inner,
-            textvariable=self.format_var,
-            values=["mp3", "wav"],
-            state="readonly",
-            style="Custom.TCombobox",
-            font=("Segoe UI", 10),
-        )
-        self.format_combo.pack(fill=tk.X, ipady=4)
-
-        # ── Text Input ──
-        text_card = self._create_card(main_frame, "📝 Nội dung văn bản")
-        text_inner = tk.Frame(text_card, bg=COLORS["bg_card"])
-        text_inner.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 5))
-
-        self.text_input = scrolledtext.ScrolledText(
-            text_inner,
-            font=("Segoe UI", 11),
-            bg=COLORS["bg_input"],
-            fg=COLORS["text"],
-            insertbackground=COLORS["accent"],
-            relief=tk.FLAT,
-            wrap=tk.WORD,
-            height=8,
-            selectbackground=COLORS["highlight"],
-            selectforeground=COLORS["text"],
-        )
-        self.text_input.pack(fill=tk.BOTH, expand=True)
-        self.text_input.bind("<KeyRelease>", self._update_char_count)
-
-        count_frame = tk.Frame(text_card, bg=COLORS["bg_card"])
-        count_frame.pack(fill=tk.X, padx=15, pady=(0, 10))
-        self.char_count_label = ttk.Label(
-            count_frame, text="0 / 5.000 ký tự", style="CardText.TLabel"
-        )
-        self.char_count_label.pack(side=tk.RIGHT)
-
-        # ── Action Buttons ──
-        btn_frame = tk.Frame(main_frame, bg=COLORS["bg_dark"])
-        btn_frame.pack(fill=tk.X, pady=(5, 10))
-
-        self.convert_btn = tk.Button(
-            btn_frame,
-            text="🚀  Chuyển đổi",
-            font=("Segoe UI", 12, "bold"),
-            bg=COLORS["accent"],
-            fg="white",
-            relief=tk.FLAT,
-            cursor="hand2",
-            command=self._convert_text,
-            padx=25,
-            pady=8,
-            activebackground=COLORS["accent_hover"],
-            activeforeground="white",
-        )
-        self.convert_btn.pack(side=tk.LEFT, padx=(0, 8))
-
-        self.play_btn = tk.Button(
-            btn_frame,
-            text="▶  Phát",
-            font=("Segoe UI", 11),
-            bg=COLORS["accent2"],
-            fg=COLORS["text"],
-            relief=tk.FLAT,
-            cursor="hand2",
-            command=self._play_audio,
-            padx=18,
-            pady=8,
-            state=tk.DISABLED,
-            activebackground=COLORS["bg_hover"],
-            activeforeground=COLORS["text"],
-        )
-        self.play_btn.pack(side=tk.LEFT, padx=(0, 8))
-
-        self.stop_btn = tk.Button(
-            btn_frame,
-            text="⏹  Dừng",
-            font=("Segoe UI", 11),
-            bg=COLORS["bg_card"],
-            fg=COLORS["text"],
-            relief=tk.FLAT,
-            cursor="hand2",
-            command=self._stop_audio,
-            padx=18,
-            pady=8,
-            state=tk.DISABLED,
-            activebackground=COLORS["bg_hover"],
-            activeforeground=COLORS["text"],
-        )
-        self.stop_btn.pack(side=tk.LEFT, padx=(0, 8))
-
-        self.save_btn = tk.Button(
-            btn_frame,
-            text="💾  Lưu file",
-            font=("Segoe UI", 11),
-            bg=COLORS["bg_card"],
-            fg=COLORS["text"],
-            relief=tk.FLAT,
-            cursor="hand2",
-            command=self._save_audio,
-            padx=18,
-            pady=8,
-            state=tk.DISABLED,
-            activebackground=COLORS["bg_hover"],
-            activeforeground=COLORS["text"],
-        )
-        self.save_btn.pack(side=tk.RIGHT)
-
-        # ── Progress Bar ──
-        self.progress = ttk.Progressbar(
-            main_frame,
-            style="Custom.Horizontal.TProgressbar",
-            mode="indeterminate",
-            length=200,
+        self.style.map("Tab.TNotebook.Tab",
+            background=[("selected", COLORS["accent2"])],
+            foreground=[("selected", COLORS["text"])],
         )
 
-        # ── Status Bar ──
+        self.notebook = ttk.Notebook(main_frame, style="Tab.TNotebook")
+        self.notebook.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+
+        # Tab 1: Text-to-Speech
+        tts_tab = tk.Frame(self.notebook, bg=COLORS["bg_dark"])
+        self.notebook.add(tts_tab, text="  🔊 Text to Speech  ")
+        self._build_tts_tab(tts_tab)
+
+        # Tab 2: Speech-to-Text
+        stt_tab = tk.Frame(self.notebook, bg=COLORS["bg_dark"])
+        self.notebook.add(stt_tab, text="  🎙 Speech to Text  ")
+        self._build_stt_tab(stt_tab)
+
+        # Tab 3: Audio Extractor
+        extract_tab = tk.Frame(self.notebook, bg=COLORS["bg_dark"])
+        self.notebook.add(extract_tab, text="  🎬 Audio Extractor  ")
+        self._build_extract_tab(extract_tab)
+
+        # ── Status Bar (shared) ──
         status_frame = tk.Frame(main_frame, bg=COLORS["bg_dark"])
-        status_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        status_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=(5, 0))
 
         self.status_var = tk.StringVar(value="Sẵn sàng")
         self.status_label = ttk.Label(
@@ -468,27 +329,250 @@ class FPTVoiceApp:
         )
         self.status_label.pack(side=tk.LEFT)
 
+        # Progress Bar
+        self.progress = ttk.Progressbar(
+            main_frame, style="Custom.Horizontal.TProgressbar",
+            mode="indeterminate", length=200,
+        )
+
+    def _build_tts_tab(self, parent):
+        """Build the Text-to-Speech tab content."""
+        # ── Settings Row ──
+        settings_frame = tk.Frame(parent, bg=COLORS["bg_dark"])
+        settings_frame.pack(fill=tk.X, pady=(8, 8))
+        settings_frame.columnconfigure(0, weight=2)
+        settings_frame.columnconfigure(1, weight=1)
+        settings_frame.columnconfigure(2, weight=1)
+
+        voice_card = self._create_card(settings_frame, "🎙 Giọng đọc", grid=(0, 0), padx=(0, 5))
+        voice_inner = tk.Frame(voice_card, bg=COLORS["bg_card"])
+        voice_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
+
+        self.voice_var = tk.StringVar(value="Ban Mai (Nữ - Bắc)")
+        self.voice_combo = ttk.Combobox(
+            voice_inner, textvariable=self.voice_var,
+            values=list(VOICES.keys()), state="readonly",
+            style="Custom.TCombobox", font=("Segoe UI", 10),
+        )
+        self.voice_combo.pack(fill=tk.X, ipady=4)
+
+        speed_card = self._create_card(settings_frame, "⚡ Tốc độ", grid=(0, 1), padx=(5, 5))
+        speed_inner = tk.Frame(speed_card, bg=COLORS["bg_card"])
+        speed_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
+
+        self.speed_var = tk.StringVar(value="Bình thường (0)")
+        self.speed_combo = ttk.Combobox(
+            speed_inner, textvariable=self.speed_var,
+            values=list(SPEEDS.keys()), state="readonly",
+            style="Custom.TCombobox", font=("Segoe UI", 10),
+        )
+        self.speed_combo.pack(fill=tk.X, ipady=4)
+
+        format_card = self._create_card(settings_frame, "📁 Định dạng", grid=(0, 2), padx=(5, 0))
+        format_inner = tk.Frame(format_card, bg=COLORS["bg_card"])
+        format_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
+
+        self.format_var = tk.StringVar(value="mp3")
+        self.format_combo = ttk.Combobox(
+            format_inner, textvariable=self.format_var,
+            values=["mp3", "wav"], state="readonly",
+            style="Custom.TCombobox", font=("Segoe UI", 10),
+        )
+        self.format_combo.pack(fill=tk.X, ipady=4)
+
+        # ── Text Input ──
+        text_card = self._create_card(parent, "📝 Nội dung văn bản")
+        text_inner = tk.Frame(text_card, bg=COLORS["bg_card"])
+        text_inner.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 5))
+
+        self.text_input = scrolledtext.ScrolledText(
+            text_inner, font=("Segoe UI", 11), bg=COLORS["bg_input"],
+            fg=COLORS["text"], insertbackground=COLORS["accent"],
+            relief=tk.FLAT, wrap=tk.WORD, height=6,
+            selectbackground=COLORS["highlight"], selectforeground=COLORS["text"],
+        )
+        self.text_input.pack(fill=tk.BOTH, expand=True)
+        self.text_input.bind("<KeyRelease>", self._update_char_count)
+
+        count_frame = tk.Frame(text_card, bg=COLORS["bg_card"])
+        count_frame.pack(fill=tk.X, padx=15, pady=(0, 8))
+        self.char_count_label = ttk.Label(
+            count_frame, text="0 / 5.000 ký tự", style="CardText.TLabel"
+        )
+        self.char_count_label.pack(side=tk.RIGHT)
+
+        # ── Action Buttons ──
+        btn_frame = tk.Frame(parent, bg=COLORS["bg_dark"])
+        btn_frame.pack(fill=tk.X, pady=(5, 5))
+
+        self.convert_btn = tk.Button(
+            btn_frame, text="🚀  Chuyển đổi", font=("Segoe UI", 12, "bold"),
+            bg=COLORS["accent"], fg="white", relief=tk.FLAT, cursor="hand2",
+            command=self._convert_text, padx=25, pady=8,
+            activebackground=COLORS["accent_hover"], activeforeground="white",
+        )
+        self.convert_btn.pack(side=tk.LEFT, padx=(0, 8))
+
+        self.play_btn = tk.Button(
+            btn_frame, text="▶  Phát", font=("Segoe UI", 11),
+            bg=COLORS["accent2"], fg=COLORS["text"], relief=tk.FLAT,
+            cursor="hand2", command=self._play_audio, padx=18, pady=8,
+            state=tk.DISABLED, activebackground=COLORS["bg_hover"],
+        )
+        self.play_btn.pack(side=tk.LEFT, padx=(0, 8))
+
+        self.stop_btn = tk.Button(
+            btn_frame, text="⏹  Dừng", font=("Segoe UI", 11),
+            bg=COLORS["bg_card"], fg=COLORS["text"], relief=tk.FLAT,
+            cursor="hand2", command=self._stop_audio, padx=18, pady=8,
+            state=tk.DISABLED, activebackground=COLORS["bg_hover"],
+        )
+        self.stop_btn.pack(side=tk.LEFT, padx=(0, 8))
+
+        self.save_btn = tk.Button(
+            btn_frame, text="💾  Lưu file", font=("Segoe UI", 11),
+            bg=COLORS["bg_card"], fg=COLORS["text"], relief=tk.FLAT,
+            cursor="hand2", command=self._save_audio, padx=18, pady=8,
+            state=tk.DISABLED, activebackground=COLORS["bg_hover"],
+        )
+        self.save_btn.pack(side=tk.RIGHT)
+
         # ── History Panel ──
-        history_card = self._create_card(main_frame, "📋 Lịch sử chuyển đổi")
+        history_card = self._create_card(parent, "📋 Lịch sử chuyển đổi")
         history_inner = tk.Frame(history_card, bg=COLORS["bg_card"])
         history_inner.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
 
         self.history_list = tk.Listbox(
-            history_inner,
-            font=("Segoe UI", 9),
-            bg=COLORS["bg_input"],
-            fg=COLORS["text_dim"],
-            relief=tk.FLAT,
-            height=4,
-            selectbackground=COLORS["highlight"],
-            selectforeground=COLORS["text"],
-            activestyle="none",
-            borderwidth=0,
+            history_inner, font=("Segoe UI", 9), bg=COLORS["bg_input"],
+            fg=COLORS["text_dim"], relief=tk.FLAT, height=3,
+            selectbackground=COLORS["highlight"], selectforeground=COLORS["text"],
+            activestyle="none", borderwidth=0,
         )
         self.history_list.pack(fill=tk.BOTH, expand=True)
         self.history_list.bind("<Double-Button-1>", self._on_history_double_click)
-
         self.history_data = []
+
+    def _build_stt_tab(self, parent):
+        """Build the Speech-to-Text tab content."""
+        # ── File Selection ──
+        file_card = self._create_card(parent, "🎵 Chọn file âm thanh")
+        file_inner = tk.Frame(file_card, bg=COLORS["bg_card"])
+        file_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
+
+        self.stt_file_var = tk.StringVar(value="Chưa chọn file...")
+        stt_file_label = tk.Entry(
+            file_inner, textvariable=self.stt_file_var,
+            font=("Consolas", 10), bg=COLORS["bg_input"],
+            fg=COLORS["text_dim"], relief=tk.FLAT, state="readonly",
+            readonlybackground=COLORS["bg_input"],
+        )
+        stt_file_label.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 6))
+
+        stt_browse_btn = tk.Button(
+            file_inner, text="📂 Duyệt...", font=("Segoe UI", 9, "bold"),
+            bg=COLORS["accent2"], fg=COLORS["text"], relief=tk.FLAT,
+            cursor="hand2", command=self._browse_stt_file, padx=10, pady=3,
+        )
+        stt_browse_btn.pack(side=tk.LEFT)
+
+        # ── Convert Button ──
+        stt_btn_frame = tk.Frame(parent, bg=COLORS["bg_dark"])
+        stt_btn_frame.pack(fill=tk.X, pady=(8, 8))
+
+        self.stt_convert_btn = tk.Button(
+            stt_btn_frame, text="🎙  Nhận dạng giọng nói", font=("Segoe UI", 12, "bold"),
+            bg=COLORS["accent"], fg="white", relief=tk.FLAT, cursor="hand2",
+            command=self._convert_stt, padx=25, pady=8,
+            activebackground=COLORS["accent_hover"], activeforeground="white",
+        )
+        self.stt_convert_btn.pack(side=tk.LEFT, padx=(0, 8))
+
+        self.stt_copy_btn = tk.Button(
+            stt_btn_frame, text="📋  Copy text", font=("Segoe UI", 11),
+            bg=COLORS["bg_card"], fg=COLORS["text"], relief=tk.FLAT,
+            cursor="hand2", command=self._copy_stt_result, padx=18, pady=8,
+            state=tk.DISABLED, activebackground=COLORS["bg_hover"],
+        )
+        self.stt_copy_btn.pack(side=tk.LEFT)
+
+        # ── Result Output ──
+        result_card = self._create_card(parent, "📝 Kết quả nhận dạng")
+        result_inner = tk.Frame(result_card, bg=COLORS["bg_card"])
+        result_inner.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
+
+        self.stt_result = scrolledtext.ScrolledText(
+            result_inner, font=("Segoe UI", 12), bg=COLORS["bg_input"],
+            fg=COLORS["text"], insertbackground=COLORS["accent"],
+            relief=tk.FLAT, wrap=tk.WORD, height=10,
+            selectbackground=COLORS["highlight"], selectforeground=COLORS["text"],
+        )
+        self.stt_result.pack(fill=tk.BOTH, expand=True)
+        self.stt_result.insert("1.0", "Kết quả sẽ hiển thị ở đây...")
+        self.stt_result.configure(state=tk.DISABLED)
+
+    def _build_extract_tab(self, parent):
+        """Build the Audio Extractor tab content."""
+        # ── Video File Selection ──
+        video_card = self._create_card(parent, "🎬 Chọn file video")
+        video_inner = tk.Frame(video_card, bg=COLORS["bg_card"])
+        video_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
+
+        self.extract_file_var = tk.StringVar(value="Chưa chọn file...")
+        extract_file_label = tk.Entry(
+            video_inner, textvariable=self.extract_file_var,
+            font=("Consolas", 10), bg=COLORS["bg_input"],
+            fg=COLORS["text_dim"], relief=tk.FLAT, state="readonly",
+            readonlybackground=COLORS["bg_input"],
+        )
+        extract_file_label.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 6))
+
+        extract_browse_btn = tk.Button(
+            video_inner, text="📂 Duyệt...", font=("Segoe UI", 9, "bold"),
+            bg=COLORS["accent2"], fg=COLORS["text"], relief=tk.FLAT,
+            cursor="hand2", command=self._browse_extract_file, padx=10, pady=3,
+        )
+        extract_browse_btn.pack(side=tk.LEFT)
+
+        # ── Output format ──
+        fmt_card = self._create_card(parent, "🎵 Định dạng xuất")
+        fmt_inner = tk.Frame(fmt_card, bg=COLORS["bg_card"])
+        fmt_inner.pack(fill=tk.X, padx=15, pady=(0, 12))
+
+        self.extract_fmt_var = tk.StringVar(value="mp3")
+        for fmt_val in ["mp3", "wav", "aac", "flac"]:
+            rb = tk.Radiobutton(
+                fmt_inner, text=fmt_val.upper(), variable=self.extract_fmt_var,
+                value=fmt_val, font=("Segoe UI", 10), bg=COLORS["bg_card"],
+                fg=COLORS["text"], selectcolor=COLORS["bg_input"],
+                activebackground=COLORS["bg_card"], activeforeground=COLORS["text"],
+                indicatoron=0, padx=15, pady=5, relief=tk.FLAT,
+                cursor="hand2", borderwidth=0,
+            )
+            rb.pack(side=tk.LEFT, padx=(0, 5))
+
+        # ── Extract Button ──
+        extract_btn_frame = tk.Frame(parent, bg=COLORS["bg_dark"])
+        extract_btn_frame.pack(fill=tk.X, pady=(8, 8))
+
+        self.extract_btn = tk.Button(
+            extract_btn_frame, text="🎵  Tách audio", font=("Segoe UI", 12, "bold"),
+            bg=COLORS["accent"], fg="white", relief=tk.FLAT, cursor="hand2",
+            command=self._extract_audio, padx=25, pady=8,
+            activebackground=COLORS["accent_hover"], activeforeground="white",
+        )
+        self.extract_btn.pack(side=tk.LEFT)
+
+        # ── Info/Log ──
+        info_card = self._create_card(parent, "📝 Thông tin")
+        info_inner = tk.Frame(info_card, bg=COLORS["bg_card"])
+        info_inner.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
+
+        self.extract_log = scrolledtext.ScrolledText(
+            info_inner, font=("Consolas", 9), bg=COLORS["bg_input"],
+            fg=COLORS["text_dim"], relief=tk.FLAT, wrap=tk.WORD, height=6,
+            state=tk.DISABLED,
+        )
+        self.extract_log.pack(fill=tk.BOTH, expand=True)
 
     def _create_card(self, parent, title, grid=None, padx=0):
         """Create a styled card frame with a title."""
@@ -804,7 +888,7 @@ class FPTVoiceApp:
             if fmt == "mp3":
                 combined = b"".join(audio_parts)
             else:
-                combined = self._merge_wav_files(audio_parts)
+                combined = self._merge_wav_files(audio_parts, chunks)
 
             os.makedirs(OUTPUT_DIR, exist_ok=True)
             timestamp = time.strftime("%Y%m%d_%H%M%S")
@@ -877,17 +961,19 @@ class FPTVoiceApp:
         return trimmed
 
     @staticmethod
-    def _merge_wav_files(wav_parts):
-        """Merge multiple WAV binary data into one WAV file with silence trimming + crossfade."""
+    def _merge_wav_files(wav_parts, chunk_texts=None):
+        """Merge multiple WAV binary data into one WAV file with smart silence trimming + crossfade."""
         import struct
         import array
+
+        PUNCTUATION = set('.,:;!?…。，；！？')
 
         sample_rate = 0
         num_channels = 0
         bits_per_sample = 0
         pcm_chunks = []
 
-        # Step 1: Extract and trim PCM from each WAV part
+        # Step 1: Extract PCM from each WAV part
         for idx, part in enumerate(wav_parts):
             if len(part) < 44:
                 continue
@@ -911,58 +997,70 @@ class FPTVoiceApp:
                 pos += 8 + chunk_size
 
             if chunk_pcm:
-                print(f"[LOG] Trimming chunk {idx}...")
-                trimmed = FPTVoiceApp._trim_pcm_silence(
-                    chunk_pcm, sample_width, num_channels, sample_rate,
-                    threshold=200, margin_ms=10
-                )
-                pcm_chunks.append(trimmed)
+                pcm_chunks.append(chunk_pcm)
 
         if not sample_rate or not pcm_chunks:
             return b"".join(wav_parts)
 
-        # Step 2: Crossfade between consecutive chunks
+        # Step 2: Smart merge - check text boundaries to decide trim/crossfade
         sample_width = bits_per_sample // 8
         frame_size = sample_width * num_channels
         crossfade_ms = 80
         crossfade_frames = int(sample_rate * crossfade_ms / 1000)
 
-        print(f"[LOG] Crossfading {len(pcm_chunks)} chunks ({crossfade_ms}ms overlap)...")
-
         all_pcm = pcm_chunks[0]
         for i in range(1, len(pcm_chunks)):
-            next_pcm = pcm_chunks[i]
-            # Determine overlap size (limited by available data)
-            overlap_bytes = crossfade_frames * frame_size
-            actual_overlap = min(overlap_bytes, len(all_pcm), len(next_pcm))
-            actual_overlap = (actual_overlap // frame_size) * frame_size  # align to frames
-            actual_frames = actual_overlap // frame_size
+            # Check if this boundary has punctuation
+            has_punct = False
+            if chunk_texts and i - 1 < len(chunk_texts):
+                prev_text = chunk_texts[i - 1].strip()
+                if prev_text and prev_text[-1] in PUNCTUATION:
+                    has_punct = True
 
-            if actual_frames > 0 and sample_width == 2:
-                # Get overlap regions
-                tail = all_pcm[-actual_overlap:]
-                head = next_pcm[:actual_overlap]
-
-                # Convert to samples, crossfade, convert back
-                tail_samples = array.array('h')
-                tail_samples.frombytes(tail)
-                head_samples = array.array('h')
-                head_samples.frombytes(head)
-
-                blended = array.array('h')
-                for j in range(len(tail_samples)):
-                    # Linear crossfade: tail fades out, head fades in
-                    t = j / len(tail_samples)
-                    mixed = int(tail_samples[j] * (1.0 - t) + head_samples[j] * t)
-                    mixed = max(-32768, min(32767, mixed))
-                    blended.append(mixed)
-
-                # Rebuild: everything before overlap + blended + everything after overlap
-                all_pcm = all_pcm[:-actual_overlap] + blended.tobytes() + next_pcm[actual_overlap:]
-                print(f"[LOG]   Crossfade chunk {i-1}→{i}: {actual_frames} frames blended")
+            if has_punct:
+                # Natural pause at punctuation - just concatenate as-is
+                print(f"[LOG]   Chunk {i-1}→{i}: giữ nguyên (có dấu câu)")
+                all_pcm = all_pcm + pcm_chunks[i]
             else:
-                # Fallback: just concatenate
-                all_pcm = all_pcm + next_pcm
+                # No punctuation: trim silence + crossfade for smooth transition
+                print(f"[LOG]   Chunk {i-1}→{i}: trim + crossfade (không có dấu câu)")
+
+                # Trim trailing silence from previous
+                trimmed_tail = FPTVoiceApp._trim_pcm_silence(
+                    all_pcm, sample_width, num_channels, sample_rate,
+                    threshold=200, margin_ms=15
+                )
+                # Trim leading silence from next
+                trimmed_head = FPTVoiceApp._trim_pcm_silence(
+                    pcm_chunks[i], sample_width, num_channels, sample_rate,
+                    threshold=200, margin_ms=15
+                )
+
+                # Apply crossfade
+                overlap_bytes = crossfade_frames * frame_size
+                actual_overlap = min(overlap_bytes, len(trimmed_tail), len(trimmed_head))
+                actual_overlap = (actual_overlap // frame_size) * frame_size
+                actual_frames = actual_overlap // frame_size
+
+                if actual_frames > 0 and sample_width == 2:
+                    tail = trimmed_tail[-actual_overlap:]
+                    head = trimmed_head[:actual_overlap]
+
+                    tail_samples = array.array('h')
+                    tail_samples.frombytes(tail)
+                    head_samples = array.array('h')
+                    head_samples.frombytes(head)
+
+                    blended = array.array('h')
+                    for j in range(len(tail_samples)):
+                        t = j / len(tail_samples)
+                        mixed = int(tail_samples[j] * (1.0 - t) + head_samples[j] * t)
+                        mixed = max(-32768, min(32767, mixed))
+                        blended.append(mixed)
+
+                    all_pcm = trimmed_tail[:-actual_overlap] + blended.tobytes() + trimmed_head[actual_overlap:]
+                else:
+                    all_pcm = trimmed_tail + trimmed_head
 
         # Step 3: Build WAV header
         byte_rate = sample_rate * num_channels * bits_per_sample // 8
@@ -1112,6 +1210,253 @@ class FPTVoiceApp:
                 self._set_status(
                     f"Đã chọn: {os.path.basename(item['path'])}", COLORS["text_dim"]
                 )
+
+    # ═════════════════════════════════════════════════════════════
+    # ── Speech-to-Text Methods ──
+    # ═════════════════════════════════════════════════════════════
+
+    def _browse_stt_file(self):
+        """Browse for an audio file for STT."""
+        path = filedialog.askopenfilename(
+            title="Chọn file âm thanh",
+            filetypes=[
+                ("Audio files", "*.wav *.mp3 *.m4a *.flac *.ogg *.wma *.aac"),
+                ("All files", "*.*"),
+            ],
+        )
+        if path:
+            self.stt_file_var.set(path)
+
+    def _convert_stt(self):
+        """Start speech-to-text conversion."""
+        file_path = self.stt_file_var.get()
+        if not file_path or file_path == "Chưa chọn file...":
+            messagebox.showwarning("Thiếu file", "Vui lòng chọn file âm thanh.")
+            return
+        if not os.path.exists(file_path):
+            messagebox.showerror("Lỗi", "File không tồn tại.")
+            return
+        if not self.api_keys:
+            messagebox.showwarning("Thiếu API Key", "Vui lòng thêm ít nhất 1 API Key.")
+            return
+
+        self.stt_convert_btn.configure(state=tk.DISABLED, text="⏳  Đang nhận dạng...")
+        self._show_progress(True)
+        self._set_status("Đang gửi file đến FPT.AI ASR...", COLORS["warning"])
+
+        thread = threading.Thread(
+            target=self._do_stt, args=(self.api_keys[0], file_path), daemon=True
+        )
+        thread.start()
+
+    def _do_stt(self, api_key, file_path):
+        """Perform STT API call in background."""
+        STT_URL = "https://api.fpt.ai/hmi/asr/general"
+        try:
+            with open(file_path, "rb") as f:
+                audio_data = f.read()
+
+            headers = {"api_key": api_key}
+            print(f"[STT] Sending {len(audio_data)} bytes to ASR API...")
+
+            response = requests.post(
+                STT_URL, headers=headers, data=audio_data, timeout=60
+            )
+            result = response.json()
+            print(f"[STT] Response: {result}")
+
+            status = result.get("status", -1)
+            if status == 0:
+                # Success
+                hypotheses = result.get("hypotheses", [])
+                text_parts = [h.get("utterance", "") for h in hypotheses]
+                full_text = " ".join(text_parts)
+
+                self.root.after(0, self._stt_success, full_text)
+            elif status == 1:
+                self.root.after(0, self._stt_failed, "Không phát hiện giọng nói trong file.")
+            elif status == 9:
+                self.root.after(0, self._stt_failed, "Hệ thống đang bận. Vui lòng thử lại.")
+            else:
+                msg = result.get("message", f"Lỗi không xác định (status={status})")
+                self.root.after(0, self._stt_failed, msg)
+
+        except requests.exceptions.Timeout:
+            self.root.after(0, self._stt_failed, "Hết thời gian chờ kết nối.")
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            self.root.after(0, self._stt_failed, f"Lỗi: {str(e)}")
+
+    def _stt_success(self, text):
+        """Handle successful STT conversion."""
+        self.stt_convert_btn.configure(state=tk.NORMAL, text="🎙  Nhận dạng giọng nói")
+        self.stt_copy_btn.configure(state=tk.NORMAL)
+        self._show_progress(False)
+        self._set_status("✅ Nhận dạng thành công!", COLORS["success"])
+
+        self.stt_result.configure(state=tk.NORMAL)
+        self.stt_result.delete("1.0", tk.END)
+        self.stt_result.insert("1.0", text)
+        self.stt_result.configure(state=tk.DISABLED)
+
+    def _stt_failed(self, error_msg):
+        """Handle failed STT conversion."""
+        self.stt_convert_btn.configure(state=tk.NORMAL, text="🎙  Nhận dạng giọng nói")
+        self._show_progress(False)
+        self._set_status(f"❌ {error_msg}", COLORS["accent"])
+        messagebox.showerror("Lỗi STT", error_msg)
+
+    def _copy_stt_result(self):
+        """Copy STT result text to clipboard."""
+        self.stt_result.configure(state=tk.NORMAL)
+        text = self.stt_result.get("1.0", tk.END).strip()
+        self.stt_result.configure(state=tk.DISABLED)
+        if text and text != "Kết quả sẽ hiển thị ở đây...":
+            self.root.clipboard_clear()
+            self.root.clipboard_append(text)
+            self._set_status("📋 Đã copy text vào clipboard!", COLORS["success"])
+        else:
+            messagebox.showinfo("Trống", "Chưa có kết quả để copy.")
+
+    # ═════════════════════════════════════════════════════════════
+    # ── Audio Extractor Methods ──
+    # ═════════════════════════════════════════════════════════════
+
+    def _browse_extract_file(self):
+        """Browse for a video file to extract audio from."""
+        path = filedialog.askopenfilename(
+            title="Chọn file video",
+            filetypes=[
+                ("Video files", "*.mp4 *.avi *.mkv *.mov *.wmv *.flv *.webm *.ts *.m4v"),
+                ("All files", "*.*"),
+            ],
+        )
+        if path:
+            self.extract_file_var.set(path)
+
+    def _extract_log_append(self, text):
+        """Append text to the extraction log."""
+        self.extract_log.configure(state=tk.NORMAL)
+        self.extract_log.insert(tk.END, text + "\n")
+        self.extract_log.see(tk.END)
+        self.extract_log.configure(state=tk.DISABLED)
+
+    def _extract_audio(self):
+        """Start audio extraction from video."""
+        video_path = self.extract_file_var.get()
+        if not video_path or video_path == "Chưa chọn file...":
+            messagebox.showwarning("Thiếu file", "Vui lòng chọn file video.")
+            return
+        if not os.path.exists(video_path):
+            messagebox.showerror("Lỗi", "File không tồn tại.")
+            return
+
+        out_fmt = self.extract_fmt_var.get()
+        # Output file next to video
+        base_name = os.path.splitext(os.path.basename(video_path))[0]
+        out_dir = os.path.dirname(video_path)
+        out_path = os.path.join(out_dir, f"{base_name}_audio.{out_fmt}")
+
+        self.extract_btn.configure(state=tk.DISABLED, text="⏳  Đang tách...")
+        self._show_progress(True)
+        self._set_status("Đang tách audio từ video...", COLORS["warning"])
+
+        # Clear log
+        self.extract_log.configure(state=tk.NORMAL)
+        self.extract_log.delete("1.0", tk.END)
+        self.extract_log.configure(state=tk.DISABLED)
+
+        thread = threading.Thread(
+            target=self._do_extract, args=(video_path, out_path, out_fmt), daemon=True
+        )
+        thread.start()
+
+    def _do_extract(self, video_path, out_path, out_fmt):
+        """Perform audio extraction using ffmpeg."""
+        try:
+            self.root.after(0, self._extract_log_append, f"📂 Input: {video_path}")
+            self.root.after(0, self._extract_log_append, f"📂 Output: {out_path}")
+            self.root.after(0, self._extract_log_append, f"🎵 Format: {out_fmt.upper()}")
+            self.root.after(0, self._extract_log_append, "")
+
+            # Find ffmpeg binary
+            ffmpeg_bin = "ffmpeg"
+            ffmpeg_candidates = [
+                os.path.expanduser("~/source/FFmpeg/bin/ffmpeg.exe"),
+                os.path.expanduser("~/ffmpeg/bin/ffmpeg.exe"),
+                r"C:\ffmpeg\bin\ffmpeg.exe",
+                r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
+            ]
+            for candidate in ffmpeg_candidates:
+                if os.path.isfile(candidate):
+                    ffmpeg_bin = candidate
+                    break
+
+            try:
+                result = subprocess.run(
+                    [ffmpeg_bin, "-version"], capture_output=True, text=True, timeout=5
+                )
+                version_line = result.stdout.split("\n")[0] if result.stdout else "unknown"
+                self.root.after(0, self._extract_log_append, f"✅ FFmpeg: {version_line}")
+            except FileNotFoundError:
+                self.root.after(0, self._extract_failed,
+                    "FFmpeg không tìm thấy!\n\n"
+                    "Cài đặt FFmpeg:\n"
+                    "1. Tải từ https://ffmpeg.org/download.html\n"
+                    "2. Thêm vào PATH"
+                )
+                return
+
+            # Build ffmpeg command
+            codec_map = {"mp3": "libmp3lame", "wav": "pcm_s16le", "aac": "aac", "flac": "flac"}
+            codec = codec_map.get(out_fmt, "copy")
+
+            cmd = [
+                ffmpeg_bin, "-y", "-i", video_path,
+                "-vn",  # no video
+                "-acodec", codec,
+                "-q:a", "2",  # quality
+                out_path,
+            ]
+
+            self.root.after(0, self._extract_log_append, f"🔧 Command: {' '.join(cmd)}")
+            self.root.after(0, self._extract_log_append, "\n⏳ Đang xử lý...")
+
+            proc = subprocess.run(
+                cmd, capture_output=True, text=True, timeout=300
+            )
+
+            if proc.returncode == 0 and os.path.exists(out_path):
+                size_mb = os.path.getsize(out_path) / (1024 * 1024)
+                self.root.after(0, self._extract_log_append,
+                    f"\n✅ Thành công! File: {os.path.basename(out_path)} ({size_mb:.1f} MB)"
+                )
+                self.root.after(0, self._extract_success, out_path)
+            else:
+                error = proc.stderr[-500:] if proc.stderr else "Unknown error"
+                self.root.after(0, self._extract_log_append, f"\n❌ Lỗi FFmpeg:\n{error}")
+                self.root.after(0, self._extract_failed, f"FFmpeg error: {error[:200]}")
+
+        except subprocess.TimeoutExpired:
+            self.root.after(0, self._extract_failed, "Quá thời gian xử lý (5 phút).")
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            self.root.after(0, self._extract_failed, f"Lỗi: {str(e)}")
+
+    def _extract_success(self, out_path):
+        """Handle successful extraction."""
+        self.extract_btn.configure(state=tk.NORMAL, text="🎵  Tách audio")
+        self._show_progress(False)
+        self._set_status(f"✅ Tách thành công! {os.path.basename(out_path)}", COLORS["success"])
+
+    def _extract_failed(self, error_msg):
+        """Handle failed extraction."""
+        self.extract_btn.configure(state=tk.NORMAL, text="🎵  Tách audio")
+        self._show_progress(False)
+        self._set_status(f"❌ {error_msg[:100]}", COLORS["accent"])
+        messagebox.showerror("Lỗi tách audio", error_msg)
 
     def _on_close(self):
         """Handle window close event."""
