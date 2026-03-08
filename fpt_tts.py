@@ -43,6 +43,8 @@ VOICES = {
     "Thu Minh (Nữ - Bắc)": "thuminh",
     "Gia Huy (Nam - Trung)": "giahuy",
     "Linh San (Nữ - Nam)": "linhsan",
+    "Minh Quang (Nam - Nam)": "minhquang",
+    "Ngọc Lam (Nữ - Trung)": "ngoclam",
 }
 
 SPEEDS = {
