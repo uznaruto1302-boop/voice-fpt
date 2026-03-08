@@ -827,38 +827,96 @@ class FPTVoiceApp:
             self.root.after(0, self._conversion_failed, f"Lỗi: {str(e)}")
 
     @staticmethod
-    def _merge_wav_files(wav_parts):
-        """Merge multiple WAV binary data into one WAV file."""
+    def _trim_pcm_silence(pcm_data, sample_width, num_channels, sample_rate, threshold=300, margin_ms=30):
+        """Trim leading and trailing silence from raw PCM data."""
         import struct
-        import io
+
+        if not pcm_data:
+            return pcm_data
+
+        frame_size = sample_width * num_channels
+        num_frames = len(pcm_data) // frame_size
+        margin_frames = int(sample_rate * margin_ms / 1000)
+
+        if num_frames == 0:
+            return pcm_data
+
+        # Parse samples to find first/last non-silent frame
+        fmt_char = '<h' if sample_width == 2 else '<b'
+        first_sound = 0
+        last_sound = num_frames - 1
+
+        for i in range(num_frames):
+            offset = i * frame_size
+            for ch in range(num_channels):
+                sample = struct.unpack_from(fmt_char, pcm_data, offset + ch * sample_width)[0]
+                if abs(sample) > threshold:
+                    first_sound = i
+                    break
+            else:
+                continue
+            break
+
+        for i in range(num_frames - 1, -1, -1):
+            offset = i * frame_size
+            for ch in range(num_channels):
+                sample = struct.unpack_from(fmt_char, pcm_data, offset + ch * sample_width)[0]
+                if abs(sample) > threshold:
+                    last_sound = i
+                    break
+            else:
+                continue
+            break
+
+        # Apply margins
+        start = max(0, first_sound - margin_frames)
+        end = min(num_frames, last_sound + margin_frames + 1)
+
+        trimmed = pcm_data[start * frame_size : end * frame_size]
+        print(f"[LOG]   Trim: {num_frames} frames → {end - start} frames (cut {num_frames - (end - start)} silent frames)")
+        return trimmed
+
+    @staticmethod
+    def _merge_wav_files(wav_parts):
+        """Merge multiple WAV binary data into one WAV file with silence trimming."""
+        import struct
 
         all_pcm = b""
         sample_rate = 0
         num_channels = 0
         bits_per_sample = 0
 
-        for part in wav_parts:
+        for idx, part in enumerate(wav_parts):
             if len(part) < 44:
                 continue
             # Parse WAV header
             riff = part[:4]
             if riff != b"RIFF":
-                # Not a valid WAV, just concat
                 all_pcm += part
                 continue
             # Read fmt chunk info
             num_channels = struct.unpack_from("<H", part, 22)[0]
             sample_rate = struct.unpack_from("<I", part, 24)[0]
             bits_per_sample = struct.unpack_from("<H", part, 34)[0]
+            sample_width = bits_per_sample // 8
             # Find data chunk
             pos = 12
+            chunk_pcm = b""
             while pos < len(part) - 8:
                 chunk_id = part[pos:pos+4]
                 chunk_size = struct.unpack_from("<I", part, pos+4)[0]
                 if chunk_id == b"data":
-                    all_pcm += part[pos+8:pos+8+chunk_size]
+                    chunk_pcm = part[pos+8:pos+8+chunk_size]
                     break
                 pos += 8 + chunk_size
+
+            # Trim silence from this chunk
+            if chunk_pcm:
+                print(f"[LOG] Trimming chunk {idx}...")
+                trimmed = FPTVoiceApp._trim_pcm_silence(
+                    chunk_pcm, sample_width, num_channels, sample_rate
+                )
+                all_pcm += trimmed
 
         if not sample_rate:
             return b"".join(wav_parts)
